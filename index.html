@@ -17,7 +17,7 @@
     <div>
       <div class="eyebrow" id="dateLabel"></div>
       <h1>Jasmine OS</h1>
-      <p class="subtitle">Personal Operating System</p><p id="buildStatus" class="muted smalltext" aria-live="polite">v4.2 · 正在加载</p>
+      <p class="subtitle">Personal Operating System</p><p id="buildStatus" class="muted smalltext" aria-live="polite">v4.3 · 正在加载</p>
     </div>
     <button id="modeButton" class="pill">普通模式</button>
   </header>
@@ -49,7 +49,7 @@
     </section>
 
     <section id="skincare" class="screen">
-      <div class="section-head"><h2>护肤</h2><span>先清库存，再极简</span></div>
+      <div class="section-head"><h2>护肤</h2><span>库存联动 · 动态计划</span></div>
       <div class="segmented">
         <button class="seg active" data-skin-tab="plan">周计划</button>
         <button class="seg" data-skin-tab="inventory">产品库</button>
@@ -253,10 +253,10 @@
 (function(){
  function switchScreen(id){var target=document.getElementById(id);if(!target)return;document.querySelectorAll('.screen').forEach(function(s){s.classList.toggle('active',s===target)});document.querySelectorAll('.nav').forEach(function(b){b.classList.toggle('active',b.getAttribute('data-target')===id)});window.scrollTo(0,0);}
  document.addEventListener('click',function(e){var t=e.target.closest('.nav[data-target], [data-goto]');if(t)switchScreen(t.getAttribute('data-target')||t.getAttribute('data-goto'));},true);
- window.addEventListener('error',function(){var label=document.getElementById('buildStatus');if(label)label.textContent='v4.2 · 发现脚本异常（导航备用通道可用）';});
- window.addEventListener('unhandledrejection',function(){var label=document.getElementById('buildStatus');if(label)label.textContent='v4.2 · 部分功能异常';});
+ window.addEventListener('error',function(){var label=document.getElementById('buildStatus');if(label)label.textContent='v4.3 · 发现脚本异常（导航备用通道可用）';});
+ window.addEventListener('unhandledrejection',function(){var label=document.getElementById('buildStatus');if(label)label.textContent='v4.3 · 部分功能异常';});
 })();
 </script>
-<script src="app.js?v=4.2"></script>
+<script src="app.js?v=4.3"></script>
 </body>
 </html>
