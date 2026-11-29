@@ -213,7 +213,7 @@ function installHealth(){
  $('.bottom-nav').insertAdjacentHTML('beforeend','<button class="nav" data-target="cycle" style="padding-left:5px;padding-right:5px">健康</button>');
  $('.bottom-nav').style.flexWrap='wrap';
  $('#settings .section-head').insertAdjacentHTML('afterend','<div class="card"><h3>更多记录</h3><div class="mode-grid"><button class="secondary" id="openSleep">睡眠</button><button class="secondary" id="openReview">周/月复盘</button></div></div>');
- function openExtra(id){$('.nav').forEach(x=>x.classList.toggle('active',x.dataset.target==='settings'));$('.screen').forEach(x=>x.classList.toggle('active',x.id===id));scrollTo({top:0,behavior:'smooth'})}
+ function openExtra(id){$$('.nav').forEach(x=>x.classList.toggle('active',x.dataset.target==='settings'));$$('.screen').forEach(x=>x.classList.toggle('active',x.id===id));scrollTo({top:0,behavior:'smooth'})}
  $('#openSleep').onclick=()=>openExtra('sleep');$('#openReview').onclick=()=>openExtra('review');
  $('#healthDate').value=todayKey();$('#healthDate').max=todayKey();$('#healthExamDate').max=todayKey();
  $('#healthDate').onchange=renderHealthEntry;
@@ -282,9 +282,17 @@ function renderHealth(){
  const b=document.createElement('button');b.className='secondary full';b.textContent=d+' · 查看 / 编辑复查';b.onclick=()=>{$('#healthExamDate').value=d;$('#healthExamNotes').value=state.health.medical[d]};med.append(b);
  }
 }
+function navigate(target){
+ const screen=document.getElementById(target);if(!screen)return;
+ $$('.nav').forEach(b=>b.classList.toggle('active',b.dataset.target===target));
+ $$('.screen').forEach(x=>x.classList.toggle('active',x===screen));
+ window.scrollTo({top:0,behavior:'smooth'});
+}
+document.addEventListener('click',e=>{
+ const nav=e.target.closest('.nav[data-target]');if(nav){navigate(nav.dataset.target);return}
+ const go=e.target.closest('[data-goto]');if(go)navigate(go.dataset.goto);
+});
 installHealth();
-$('.nav').forEach(b=>b.onclick=()=>{$$('.nav').forEach(x=>x.classList.remove('active'));b.classList.add('active');$$('.screen').forEach(x=>x.classList.remove('active'));$('#'+b.dataset.target).classList.add('active');scrollTo({top:0,behavior:'smooth'})});
-$$('[data-goto]').forEach(b=>b.onclick=()=>document.querySelector(`.nav[data-target="${b.dataset.goto}"]`)?.click());
 $$('[data-skin-tab]').forEach(b=>b.onclick=()=>{$$('[data-skin-tab]').forEach(x=>x.classList.remove('active'));b.classList.add('active');['plan','inventory','rules'].forEach(t=>$(`#skin${t[0].toUpperCase()+t.slice(1)}Pane`).classList.toggle('hidden',b.dataset.skinTab!==t))});
 $('#modeButton').onclick=()=>$('#modeDialog').showModal();$('#closeMode').onclick=()=>$('#modeDialog').close();
 $$('[data-dialog-mode]').forEach(b=>b.onclick=()=>{state.mode=b.dataset.dialogMode;save();$('#modeDialog').close();renderAll()});
