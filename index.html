@@ -17,7 +17,7 @@
     <div>
       <div class="eyebrow" id="dateLabel"></div>
       <h1>Jasmine OS</h1>
-      <p class="subtitle">Personal Operating System</p>
+      <p class="subtitle">Personal Operating System</p><p id="buildStatus" class="muted smalltext" aria-live="polite">v4.2 · 正在加载</p>
     </div>
     <button id="modeButton" class="pill">普通模式</button>
   </header>
@@ -249,6 +249,14 @@
   </dialog>
 
   <div id="toast"></div>
-  <script src="app.js"></script>
+  <script>
+(function(){
+ function switchScreen(id){var target=document.getElementById(id);if(!target)return;document.querySelectorAll('.screen').forEach(function(s){s.classList.toggle('active',s===target)});document.querySelectorAll('.nav').forEach(function(b){b.classList.toggle('active',b.getAttribute('data-target')===id)});window.scrollTo(0,0);}
+ document.addEventListener('click',function(e){var t=e.target.closest('.nav[data-target], [data-goto]');if(t)switchScreen(t.getAttribute('data-target')||t.getAttribute('data-goto'));},true);
+ window.addEventListener('error',function(){var label=document.getElementById('buildStatus');if(label)label.textContent='v4.2 · 发现脚本异常（导航备用通道可用）';});
+ window.addEventListener('unhandledrejection',function(){var label=document.getElementById('buildStatus');if(label)label.textContent='v4.2 · 部分功能异常';});
+})();
+</script>
+<script src="app.js?v=4.2"></script>
 </body>
 </html>
