@@ -44,8 +44,14 @@ let state=load()||{
  version:3, mode:'normal', products:DEFAULT_PRODUCTS, logs:{}, weeklyNotes:{},
  cycle:{lastPeriod:'',length:30}, settings:{bedTime:'00:00',reminderTime:'21:30'}
 };
-if(!state.products?.length) state.products=DEFAULT_PRODUCTS;
-function save(){localStorage.setItem('jasmineOS',JSON.stringify(state))}
+if(!state || typeof state!=='object' || Array.isArray(state))state={};
+if(!Array.isArray(state.products))state.products=DEFAULT_PRODUCTS;
+state.mode=Object.prototype.hasOwnProperty.call(MODES,state.mode)?state.mode:'normal';
+state.logs=state.logs&&typeof state.logs==='object'?state.logs:{};
+state.weeklyNotes=state.weeklyNotes&&typeof state.weeklyNotes==='object'?state.weeklyNotes:{};
+state.cycle=state.cycle&&typeof state.cycle==='object'?state.cycle:{lastPeriod:'',length:30};
+state.settings=state.settings&&typeof state.settings==='object'?state.settings:{bedTime:'00:00',reminderTime:'21:30'};
+function save(){try{localStorage.setItem('jasmineOS',JSON.stringify(state))}catch(e){toast('本机存储不可用，请导出备份');}}
 function log(){
  const k=todayKey();
  if(!state.logs[k]) state.logs[k]={
@@ -53,7 +59,8 @@ function log(){
   dietItems:{protein:false,veg:false,walk:false,sweets:false},emotionFood:'无',
   studyItems:{input:false,output:false},sleepHours:null,pms:[]
  };
- return state.logs[k];
+ const l=state.logs[k];l.dietItems??={protein:false,veg:false,walk:false,sweets:false};l.studyItems??={input:false,output:false};if(!Array.isArray(l.pms))l.pms=[];
+ return l;
 }
 function toast(t){const el=$('#toast');el.textContent=t;el.classList.add('show');setTimeout(()=>el.classList.remove('show'),1800)}
 function activeAcid(){
@@ -307,7 +314,8 @@ $('#reminderTime').onchange=()=>{state.settings.reminderTime=$('#reminderTime').
 setInterval(()=>{if(!('Notification' in window)||Notification.permission!=='granted')return;const d=new Date(),t=state.settings.reminderTime;if(!t)return;const now=`${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;const key=`notify-${todayKey()}-${t}`;if(now===t&&!sessionStorage.getItem(key)){new Notification('Jasmine OS',{body:'30秒回顾：护肤、运动、英语、睡眠准备。'});sessionStorage.setItem(key,'1')}},30000);
 $('#exportData').onclick=()=>{const blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`Jasmine_OS_backup_${todayKey()}.json`;a.click();URL.revokeObjectURL(a.href)};
 $('#importData').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{state=JSON.parse(r.result);save();renderAll();toast('备份已导入')}catch{alert('备份文件无法读取')}};r.readAsText(f)};
-if('serviceWorker'in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js'));
+if('serviceWorker'in navigator&&!location.pathname.endsWith('/repair-42.html'))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 renderAll();
 
-if(location.hash==='#health')document.querySelector('.nav[data-target=cycle]')?.click();
+if(location.hash==='#health')navigate('cycle');
+var bootLabel=document.getElementById('buildStatus');if(bootLabel)bootLabel.textContent='v4.2 · 已加载';
