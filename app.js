@@ -13,15 +13,68 @@ const DEFAULT_PRODUCTS=[
 {name:'阿达帕林',cat:'维A类控痘',stock:1,role:'长期核心',repurchase:'是',group:'retinoid'},
 {name:'12%烟酰胺+2%α熊果苷+1%传明酸精华',cat:'高浓度提亮',stock:1,role:'库存消耗',repurchase:'否',group:'bright'}
 ];
-const SKIN={
-'周一':['阿达帕林','洁面 / 脸干 → 阿达帕林 → 修护乳/B5','不叠加酸'],
-'周二':['酸类主力','洁面 → 当前酸类主力 → B5/修护乳','不叠加阿达帕林'],
-'周三':['提亮修护','洁面 → 提亮精华 → DR.WU面霜/修护乳','刺激时纯修护'],
-'周四':['阿达帕林','洁面 / 脸干 → 阿达帕林 → 修护乳/B5','不叠加酸'],
-'周五':['酸类主力/修护','洁面 → 当前酸类主力（耐受时）→ 修护','皮肤干就休息'],
-'周六':['温和美白','洁面 → DR.WU精粹水 → 美白霜','温和清库存'],
-'周日':['纯修护','洁面 → B5 → 修护乳/B5霜','不安排强活性']
-};
+const SKIN_GROUPS={azelaic:'壬二酸',retinoid:'维A类（阿达帕林等）',acid:'去角质酸（AHA/BHA等）',benzoyl:'过氧化苯甲酰',bright:'提亮类',repair:'保湿修护',cleanser:'洁面',sunscreen:'防晒',other:'其他 / 未分类'};
+const SKIN_DAYS=['周一','周二','周三','周四','周五','周六','周日'];
+function inferSkinGroup(p){
+ const t=[p.name,p.cat].join(' ');
+ if(/壬二酸|azelaic/i.test(t))return 'azelaic';
+ if(/阿达帕林|adapalene|维A酸|视黄醇|retinol|tretinoin|retinoid|维A类/i.test(t))return 'retinoid';
+ if(/过氧化苯甲酰|benzoyl peroxide/i.test(t))return 'benzoyl';
+ if(/水杨酸|果酸|三酸|复合酸|去角质|salicylic|glycolic|AHA|BHA/i.test(t))return 'acid';
+ if(/防晒|sunscreen|SPF/i.test(t))return 'sunscreen';
+ if(/洁面|洗面奶|cleanser/i.test(t))return 'cleanser';
+ if(/提亮|淡斑|美白|烟酰胺|熊果苷|传明酸/i.test(t))return 'bright';
+ if(/修护|保湿|B5|神经酰胺/i.test(t))return 'repair';
+ return 'other';
+}
+function defaultSkinFrequency(g){return ({azelaic:2,retinoid:2,acid:1,benzoyl:1,bright:0,repair:7,cleanser:7,sunscreen:7,other:0})[g]??0}
+function normalizeSkin(){
+ if(!Array.isArray(state.products))state.products=[];
+ state.skinSettings??={};state.skinSettings.maxNights??=3;state.skinSettings.pregnancyAvoidRetinoid??=false;
+ state.products=state.products.filter(p=>p&&typeof p==='object');
+ state.products.forEach((p,i)=>{
+  const inferred=inferSkinGroup(p);
+  if(!Object.prototype.hasOwnProperty.call(SKIN_GROUPS,p.group)||p.group==='other'&&p.skinConfigured!==true)p.group=inferred;
+  if(p.enabled===undefined)p.enabled=p.group!=='other'&&p.group!=='bright';
+  if(p.frequency===undefined)p.frequency=defaultSkinFrequency(p.group);
+  if(p.priority===undefined)p.priority=p.group==='azelaic'?1:p.group==='retinoid'?2:p.group==='acid'?10:5;
+  p.stock=Math.max(0,Number(p.stock)||0);
+  p.frequency=Math.max(0,Math.min(7,Math.round(Number(p.frequency)||0)));
+  p.priority=Math.max(1,Math.min(99,Math.round(Number(p.priority)||5)));
+ });
+}
+function skinEligible(p){return p.stock>0&&p.enabled===true&&p.frequency>0&&!(state.skinSettings.pregnancyAvoidRetinoid&&p.group==='retinoid')}
+function skinSorted(){normalizeSkin();return state.products.filter(skinEligible).sort((a,b)=>a.priority-b.priority)}
+function skinSchedule(){
+ const all=skinSorted(), slots=Array(7).fill(null);
+ const aza=all.some(p=>p.group==='azelaic');
+ const active=all.filter(p=>['azelaic','retinoid','acid','benzoyl','bright'].includes(p.group)&&(!aza||p.group!=='acid'||p.allowWithAzelaic===true));
+ const cap=Math.max(0,Math.min(5,Number(state.skinSettings.maxNights)||0));
+ const used=new Map();
+ // Alternate products in rounds; choose nonadjacent nights first, never stack.
+ const order=[0,3,5,1,4,2,6];
+ for(let round=0;round<7&&slots.filter(Boolean).length<cap;round++){
+  for(const p of active){
+   if((used.get(p)||0)>=p.frequency||slots.filter(Boolean).length>=cap)continue;
+   const open=order.find(i=>!slots[i]&&!slots[(i+6)%7]&&!slots[(i+1)%7]);
+   const i=open===undefined?order.find(i=>!slots[i]):open;
+   if(i===undefined)continue;
+   slots[i]=p;used.set(p,(used.get(p)||0)+1);
+  }
+ }
+ return {slots,all,active,used,aza};
+}
+function safeSkinText(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c])}
+function skinRoutine(day){
+ const {slots,all}=skinSchedule(), m=state.mode, phase=healthPhase(), idx=SKIN_DAYS.indexOf(day), p=slots[idx];
+ const repair=all.find(p=>p.group==='repair'),cleanser=all.find(p=>p.group==='cleanser');
+ const base=(cleanser?cleanser.name:'温和洁面')+' → '+(repair?repair.name:'基础保湿（如有）');
+ const recovery=m==='recovery'||m==='travel'||((m==='pms'||phase.key==='pre'||phase.key==='menstrual')&&p&&['acid','benzoyl','bright'].includes(p.group));
+ if(recovery||!p)return ['纯修护',base,recovery?'按状态减量，不补用活性':'休息夜 · 白天防晒',null];
+ const rule=p.group==='retinoid'?'干燥皮肤薄涂；备孕/怀孕避免使用':p.group==='azelaic'?'先低频薄涂；颈部刺激时暂停':p.group==='acid'?'仅单一去角质产品；不叠加其他活性':'仅使用一种计划活性；刺激时暂停';
+ return [p.name,(cleanser?cleanser.name:'温和洁面')+' → '+p.name+' → '+(repair?repair.name:'基础保湿（如有）'),rule,p];
+}
+function modeAdjustedSkin(day){return skinRoutine(day)}
 const EX={
 '周一':['下肢力量','45–60 分钟','深蹲 + 臀桥 15 分钟'],
 '周二':['快走 / 散步','30 分钟','饭后走 10 分钟'],
@@ -63,22 +116,6 @@ function log(){
  return l;
 }
 function toast(t){const el=$('#toast');el.textContent=t;el.classList.add('show');setTimeout(()=>el.classList.remove('show'),1800)}
-function activeAcid(){
- return state.products.filter(p=>p.group==='acid'&&Number(p.stock)>0).sort((a,b)=>(a.priority||99)-(b.priority||99))[0];
-}
-function modeAdjustedSkin(day){
- const m=state.mode;
- if(m==='recovery') return ['纯修护','洁面 → B5 → 修护乳/B5霜','暂停所有强活性'];
- if(m==='travel') return ['基础护肤','洁面 → 修护乳；白天防晒','出差只守基本盘'];
- const base=[...SKIN[day]];
- const acid=activeAcid();
- if(base[0].includes('酸类')) {
-   if(acid) base[1]=`洁面 → ${acid.name} → B5/修护乳`;
-   else base[1]='洁面 → 纯修护（酸类库存已清空）';
- }
- if(m==='pms' && (day==='周五'||day==='周六')) return ['修护优先','洁面 → B5 → 修护乳/面霜','状态差时不刷酸'];
- return base;
-}
 function modeAdjustedExercise(day){
  const b=[...EX[day]];
  if(state.mode==='travel') return ['出差最低训练','15 分钟', '深蹲 + 臀桥 + 俯卧撑/墙推 + 平板'];
@@ -113,7 +150,7 @@ function renderToday(){
  const done=tasks.filter(([k])=>l[k]).length,pct=Math.round(done/tasks.length*100);
  $('#doneCount').textContent=`${done} / ${tasks.length}`;$('#ringText').textContent=pct+'%';$('#ring').style.background=`conic-gradient(var(--sage) ${pct}%,#E7E3DD ${pct}%)`;
  const day=dayNames[new Date().getDay()], s=modeAdjustedSkin(day);
- $('#tonightSkin').innerHTML=`<h3>${day} · ${s[0]}</h3><p>${s[1]}</p><span class=badge>${s[2]}</span>`;
+ $('#tonightSkin').innerHTML=`<h3>${day} · ${safeSkinText(s[0])}</h3><p>${safeSkinText(s[1])}</p><span class=badge>${safeSkinText(s[2])}</span>`;
  const e=modeAdjustedExercise(day);$('#todayExercise').innerHTML=`<h3>${e[0]}</h3><p>${e[1]}</p><span class=badge>最低版：${e[2]}</span>`;
  renderMetrics(7,'#weekMetrics');
 }
@@ -124,14 +161,60 @@ function renderMetrics(days,target){
  keys.forEach(([k,name])=>{const p=rows.length?Math.round(rows.filter(([,v])=>v[k]).length/rows.length*100):0;el.insertAdjacentHTML('beforeend',`<div class="metric card"><span>${name}</span><strong>${p}%</strong></div>`)});
 }
 function renderSkin(){
- const day=dayNames[new Date().getDay()], box=$('#skinWeek');box.innerHTML='';
- ['周一','周二','周三','周四','周五','周六','周日'].forEach(d=>{const s=modeAdjustedSkin(d);box.insertAdjacentHTML('beforeend',`<div class="row ${d===day?'today':''}"><div style="width:46px;font-weight:800">${d}</div><div><div class=title>${s[0]}</div><div class=sub>${s[1]}</div><span class=badge>${s[2]}</span></div></div>`)});
- const acid=activeAcid(), next=state.products.filter(p=>p.group==='acid'&&Number(p.stock)>0).sort((a,b)=>(a.priority||99)-(b.priority||99))[1];
- $('#inventoryNotice').innerHTML=acid?`<div class=handoff><strong>当前酸类主力：</strong>${acid.name}${next?`<br><span class=sub>用完后自动候补：${next.name}</span>`:''}</div>`:`<div class=handoff>酸类库存已清空。以后无需同时囤多瓶酸。</div>`;
- const pbox=$('#productList');pbox.innerHTML='';
- state.products.forEach((p,i)=>pbox.insertAdjacentHTML('beforeend',`<div class=product><div class=product-head><div><div class=title>${p.name}</div><small>${p.cat} · ${p.role}</small></div><div class=stock><button data-dec="${i}">−</button><strong>${Number(p.stock).toFixed(1)}</strong><button data-inc="${i}">＋</button></div></div><div class=sub>回购：${p.repurchase||'待决定'}</div></div>`));
- $$('[data-dec]').forEach(b=>b.onclick=()=>{let p=state.products[+b.dataset.dec];p.stock=Math.max(0,Number(p.stock)-.5);save();renderAll(); if(p.stock===0)toast(`${p.name} 已空瓶`)});
- $$('[data-inc]').forEach(b=>b.onclick=()=>{state.products[+b.dataset.inc].stock=Number(state.products[+b.dataset.inc].stock)+.5;save();renderAll()});
+ normalizeSkin();
+ const day=dayNames[new Date().getDay()], box=$('#skinWeek'), plan=skinSchedule();
+ box.innerHTML='';
+ const sun=plan.all.find(p=>p.group==='sunscreen');
+ $('#skinPlanSummary').textContent='晨间：温和洁面 / 保湿 / '+(sun?sun.name:'广谱防晒 SPF30+（如有）')+'。晚间最多 '+state.skinSettings.maxNights+' 个活性夜；计划为保守上限，按耐受调整。';
+ SKIN_DAYS.forEach(d=>{
+  const a=modeAdjustedSkin(d);
+  box.insertAdjacentHTML('beforeend',`<div class="row ${d===day?'today':''}"><div style="width:46px;font-weight:800">${d}</div><div><div class="title">${safeSkinText(a[0])}</div><div class="sub">${safeSkinText(a[1])}</div><span class="badge">${safeSkinText(a[2])}</span></div></div>`);
+ });
+ const notes=plan.all.filter(p=>['azelaic','retinoid','acid','benzoyl','bright'].includes(p.group)).map(p=>p.name+'：'+(SKIN_DAYS.filter(d=>modeAdjustedSkin(d)[3]===p).length)+' / '+p.frequency+'次');
+ $('#skinPlanCounts').textContent=(notes.length?notes.join('；'):'目前没有启用的活性产品。')+(plan.aza?' 壬二酸启用时，默认不安排去角质酸；如确有需要，可在产品编辑中手动允许分日使用。':'');
+ $('#skinMaxNights').value=state.skinSettings.maxNights;
+ $('#skinPregnancy').checked=!!state.skinSettings.pregnancyAvoidRetinoid;
+ $('#inventoryNotice').textContent='产品库实时生成周计划：库存为0或暂停使用的产品不会被安排。新产品请确认分类、频率和优先级；频率为上限而非强制任务。';
+ const pbox=$('#productList'), empty=$('#skinEmptyList');pbox.replaceChildren();empty.replaceChildren();
+ const list=state.products.map((p,i)=>({p,i}));
+ function draw({p,i},target){
+  const card=document.createElement('div');card.className='product';
+  const head=document.createElement('div');head.className='product-head';
+  const info=document.createElement('div'),name=document.createElement('div'),meta=document.createElement('small');
+  name.className='title';name.textContent=p.name||'未命名产品';meta.textContent=(SKIN_GROUPS[p.group]||'其他')+' · '+(p.role||'未设置');info.append(name,meta);head.append(info);
+  const stock=document.createElement('div');stock.className='stock';
+  const make=(label,fn,cls='secondary')=>{const b=document.createElement('button');b.type='button';b.className=cls;b.textContent=label;b.onclick=fn;return b};
+  const n=document.createElement('strong');n.textContent=p.stock.toFixed(1);
+  function adjust(delta){p.stock=Math.max(0,p.stock+delta);save();renderAll();if(!p.stock)toast('已归入空瓶档案')}
+  stock.append(make('−',()=>adjust(-.5)),n,make('＋',()=>adjust(.5)));head.append(stock);card.append(head);
+  const status=document.createElement('p');status.className='sub';status.textContent=(p.stock===0?'空瓶':p.enabled?'启用':'暂停')+' · '+p.frequency+'次/周上限 · 优先级 '+p.priority+' · 回购：'+(p.repurchase||'待决定')+(p.skinNotes?' · '+p.skinNotes:'');card.append(status);
+  const actions=document.createElement('div');actions.className='mode-grid';
+  actions.append(make('编辑',()=>openSkinEditor(i)),make(p.enabled?'暂停使用':'启用使用',()=>{p.enabled=!p.enabled;save();renderAll()}),make('删除',()=>{if(confirm('删除此产品？历史每日记录不会被删除。')){state.products.splice(i,1);save();renderAll()}},'ghost'));
+  card.append(actions);target.append(card);
+ }
+ for(const item of list.filter(x=>x.p.stock>0))draw(item,pbox);
+ for(const item of list.filter(x=>x.p.stock===0))draw(item,empty);
+ if(!pbox.children.length)pbox.textContent='暂无在库产品。';
+ if(!empty.children.length)empty.textContent='暂无空瓶。';
+ $('#skinRepurchase').textContent=list.filter(x=>x.p.stock===0&&x.p.repurchase==='是').map(x=>x.p.name).join('、')||'暂无待回购产品。';
+}
+let skinEditIndex=null;
+function openSkinEditor(i=null){
+ normalizeSkin();skinEditIndex=i;const p=i===null?{}:state.products[i];
+ $('#productForm h3').textContent=i===null?'添加产品':'编辑产品';
+ $('#pName').value=p.name||'';$('#pCategory').value=p.cat||'';$('#pStock').value=p.stock??1;$('#pRole').value=p.role||'';
+ $('#pRepurchase').value=p.repurchase||'待决定';$('#pGroup').value=p.group||'other';$('#pFrequency').value=p.frequency??0;$('#pPriority').value=p.priority??5;$('#pEnabled').checked=p.enabled??true;$('#pAllowAcid').checked=!!p.allowWithAzelaic;$('#pSkinNotes').value=p.skinNotes||'';
+ $('#productDialog').showModal();
+}
+function installSkinControls(){
+ $('#skinPlanPane').insertAdjacentHTML('afterbegin','<div class="card soft"><h3>动态护肤计划</h3><p id="skinPlanSummary"></p><p id="skinPlanCounts" class="smalltext muted"></p><label>每周活性夜上限<select id="skinMaxNights"><option value="0">0 · 纯修护</option><option value="1">1</option><option value="2">2</option><option value="3">3 · 默认</option><option value="4">4</option><option value="5">5</option></select></label><label class="checkline"><input type="checkbox" id="skinPregnancy">备孕 / 怀孕：从计划排除维A类</label><p class="muted smalltext">不自动增加剂量或频率；初次使用活性成分从低频开始。经前敏感时优先修护；药物方案遵医嘱。</p></div>');
+ $('#addProduct').insertAdjacentHTML('afterend','<details class="card" style="margin-top:14px"><summary>空瓶档案</summary><div id="skinEmptyList" class="stack" style="margin-top:12px"></div></details><div class="card soft"><h3>待回购清单</h3><p id="skinRepurchase"></p></div>');
+ $('#pCategory').parentElement.insertAdjacentHTML('afterend','<label>成分分类<select id="pGroup">'+Object.entries(SKIN_GROUPS).map(([k,v])=>'<option value="'+k+'">'+v+'</option>').join('')+'</select></label><button id="pInfer" type="button" class="secondary full">根据名称识别分类</button><div class="mode-grid"><label>每周使用上限<input id="pFrequency" type="number" min="0" max="7" step="1"></label><label>优先级（1最高）<input id="pPriority" type="number" min="1" max="99" step="1"></label></div><label class="checkline"><input id="pEnabled" type="checkbox">加入计划</label><label class="checkline"><input id="pAllowAcid" type="checkbox">去角质酸：允许与壬二酸分日使用（耐受后再选）</label><label>耐受度 / 使用效果<textarea id="pSkinNotes" rows="2" placeholder="浓度、刺激、效果等"></textarea></label>');
+ $('#pInfer').onclick=()=>{const g=inferSkinGroup({name:$('#pName').value,cat:$('#pCategory').value});$('#pGroup').value=g;$('#pFrequency').value=defaultSkinFrequency(g);$('#pPriority').value=g==='azelaic'?1:g==='retinoid'?2:5};
+ $('#pGroup').onchange=()=>{$('#pFrequency').value=defaultSkinFrequency($('#pGroup').value)};
+ $('#skinMaxNights').onchange=()=>{state.skinSettings.maxNights=Number($('#skinMaxNights').value);save();renderAll()};
+ $('#skinPregnancy').onchange=()=>{state.skinSettings.pregnancyAvoidRetinoid=$('#skinPregnancy').checked;save();renderAll()};
+ $('#skinRulesPane').innerHTML='<div class="card"><h3>动态互斥规则</h3><p>每晚最多一种活性；不叠加维A类、去角质酸、壬二酸或过氧化苯甲酰。默认最多3个活性夜，不强行达到产品频率上限。</p><p>壬二酸优先于去角质酸；后者默认暂停排程，可手动允许分日使用。备孕及怀孕避免维A类，其他成分按医生建议。</p><p>经前 / 经期时自动跳过去角质酸、过氧化苯甲酰和提亮活性夜；刺激或脱皮时手动切换恢复模式。颈部避免强刺激、刮痧和揉搓。每日防晒。</p><p class="muted">计划是生活管理建议，不代替皮肤科治疗；产品是否兼容还取决于实际配方、浓度和耐受度。</p></div>';
 }
 function renderDiet(){
  const l=log(),items=[['protein','每餐优先蛋白质'],['veg','至少两餐有蔬菜/纤维'],['walk','至少一次饭后走 10–15 分钟'],['sweets','甜食尽量不空腹单独吃']];
@@ -171,7 +254,7 @@ function weekStartKey(){const d=new Date(),x=d.getDay()===0?6:d.getDay()-1;d.set
 function renderSettings(){
  $('#reminderTime').value=state.settings.reminderTime||'21:30';$$('[data-mode]').forEach(b=>b.classList.toggle('active',b.dataset.mode===state.mode));
 }
-function renderAll(){ensureHealth();renderHeader();renderMode();renderToday();renderSkin();renderDiet();renderExercise();renderStudy();renderCycle();renderSleep();renderReview();renderSettings();renderHealth()}
+function renderAll(){ensureHealth();normalizeSkin();renderHeader();renderMode();renderToday();renderSkin();renderDiet();renderExercise();renderStudy();renderCycle();renderSleep();renderReview();renderSettings();renderHealth()}
 
 // Cycle-aware health: all entries remain in the existing local backup.
 function ensureHealth(){
@@ -300,6 +383,7 @@ document.addEventListener('click',e=>{
  const go=e.target.closest('[data-goto]');if(go)navigate(go.dataset.goto);
 });
 installHealth();
+installSkinControls();
 $$('[data-skin-tab]').forEach(b=>b.onclick=()=>{$$('[data-skin-tab]').forEach(x=>x.classList.remove('active'));b.classList.add('active');['plan','inventory','rules'].forEach(t=>$(`#skin${t[0].toUpperCase()+t.slice(1)}Pane`).classList.toggle('hidden',b.dataset.skinTab!==t))});
 $('#modeButton').onclick=()=>$('#modeDialog').showModal();$('#closeMode').onclick=()=>$('#modeDialog').close();
 $$('[data-dialog-mode]').forEach(b=>b.onclick=()=>{state.mode=b.dataset.dialogMode;save();$('#modeDialog').close();renderAll()});
@@ -307,15 +391,23 @@ $$('[data-mode]').forEach(b=>b.onclick=()=>{state.mode=b.dataset.mode;save();ren
 $('#saveCycle').onclick=()=>{ensureHealth();const date=$('#lastPeriodDate').value,len=$('#cycleLength'),bleed=$('#healthBleed');if((date&&date>todayKey())||!len.checkValidity()||!bleed.checkValidity())return toast('请检查周期日期及天数');state.health.periods=[...new Set([...state.health.periods,state.cycle.lastPeriod,date].filter(Boolean))].sort();state.cycle.lastPeriod=date;state.cycle.length=Number(len.value||30);state.cycle.bleedDays=Number(bleed.value||5);save();renderAll();toast('周期设置已保存')};
 $('#saveSleep').onclick=()=>{const l=log();l.sleepHours=Number($('#sleepHours').value||0)||null;l.sleep=(l.sleepHours||0)>=7;state.settings.bedTime=$('#bedTime').value;save();renderAll();toast('睡眠已保存')};
 $('#saveWeekly').onclick=()=>{state.weeklyNotes[weekStartKey()]=$('#weeklyNote').value;save();toast('本周复盘已保存')};
-$('#addProduct').onclick=()=>$('#productDialog').showModal();$('#cancelProduct').onclick=()=>$('#productDialog').close();
-$('#productForm').onsubmit=e=>{e.preventDefault();state.products.push({name:$('#pName').value.trim(),cat:$('#pCategory').value.trim()||'未分类',stock:Number($('#pStock').value||1),role:$('#pRole').value.trim()||'库存',repurchase:$('#pRepurchase').value,group:'other'});save();$('#productDialog').close();e.target.reset();renderAll()};
+$('#addProduct').onclick=()=>openSkinEditor();$('#cancelProduct').onclick=()=>$('#productDialog').close();
+$('#productForm').onsubmit=e=>{
+ e.preventDefault();if(!e.target.reportValidity())return;
+ const name=$('#pName').value.trim();if(!name)return toast('请填写产品名');
+ let group=$('#pGroup').value, frequency=Number($('#pFrequency').value), priority=Number($('#pPriority').value);
+ if(group==='other'){const guessed=inferSkinGroup({name,cat:$('#pCategory').value});if(guessed!=='other'){group=guessed;frequency=defaultSkinFrequency(group);if(group==='azelaic')priority=1}}
+ const p={name,cat:$('#pCategory').value.trim()||'未分类',stock:Number($('#pStock').value||0),role:$('#pRole').value.trim()||'库存',repurchase:$('#pRepurchase').value,group,frequency,priority,enabled:$('#pEnabled').checked,allowWithAzelaic:$('#pAllowAcid').checked,skinNotes:$('#pSkinNotes').value.trim(),skinConfigured:true};
+ if(skinEditIndex===null)state.products.push(p);else state.products[skinEditIndex]={...state.products[skinEditIndex],...p};
+ save();$('#productDialog').close();renderAll();toast('产品已保存，计划已更新');
+};
 $('#enableNotifications').onclick=async()=>{if(!('Notification'in window))return toast('当前浏览器不支持通知');const p=await Notification.requestPermission();toast(p==='granted'?'已允许通知':'未获得通知权限')};
 $('#reminderTime').onchange=()=>{state.settings.reminderTime=$('#reminderTime').value;save()};
 setInterval(()=>{if(!('Notification' in window)||Notification.permission!=='granted')return;const d=new Date(),t=state.settings.reminderTime;if(!t)return;const now=`${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;const key=`notify-${todayKey()}-${t}`;if(now===t&&!sessionStorage.getItem(key)){new Notification('Jasmine OS',{body:'30秒回顾：护肤、运动、英语、睡眠准备。'});sessionStorage.setItem(key,'1')}},30000);
 $('#exportData').onclick=()=>{const blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`Jasmine_OS_backup_${todayKey()}.json`;a.click();URL.revokeObjectURL(a.href)};
 $('#importData').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{state=JSON.parse(r.result);save();renderAll();toast('备份已导入')}catch{alert('备份文件无法读取')}};r.readAsText(f)};
-if('serviceWorker'in navigator&&!location.pathname.endsWith('/repair-42.html'))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+if('serviceWorker'in navigator&&!/\/repair-\d+\.html$/.test(location.pathname))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 renderAll();
 
 if(location.hash==='#health')navigate('cycle');
-var bootLabel=document.getElementById('buildStatus');if(bootLabel)bootLabel.textContent='v4.2 · 已加载';
+var bootLabel=document.getElementById('buildStatus');if(bootLabel)bootLabel.textContent='v4.3 · 已加载';
