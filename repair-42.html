@@ -1,0 +1,623 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#F6F4F0">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Jasmine OS">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <style>
+:root{
+ --bg:#F6F4F0;--card:#FFF;--text:#20231F;--muted:#74766F;--line:#E6E1D9;
+ --sage:#758F7C;--sage2:#E0E9E2;--warm:#F1E5DA;--rose:#B97C77;--shadow:0 10px 28px rgba(33,35,31,.055)
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","Helvetica Neue",Arial,sans-serif}
+body{padding-bottom:88px}.shell,.topbar{max-width:860px;margin:auto}.shell{padding:0 16px}
+.topbar{padding:calc(18px + env(safe-area-inset-top)) 20px 10px;display:flex;align-items:flex-start;justify-content:space-between}
+h1{font-size:31px;margin:2px 0 0}.subtitle{margin:2px 0;color:var(--muted)}
+h2{font-size:25px;margin:0}h3{font-size:17px;margin:0 0 12px}p{line-height:1.55}
+.eyebrow{font-size:11px;letter-spacing:.14em;color:var(--muted)}.muted{color:var(--muted)}
+.screen{display:none}.screen.active{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:19px;padding:18px;margin-bottom:13px;box-shadow:var(--shadow)}
+.soft{background:#FBFAF7}.hero{display:flex;justify-content:space-between;align-items:center;gap:16px}
+.ring{width:74px;height:74px;flex:none;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--sage) 0%,#E7E3DD 0);position:relative}
+.ring:after{content:"";width:56px;height:56px;background:var(--card);border-radius:50%;position:absolute}.ring span{z-index:1;font-weight:800}
+.section-head{display:flex;justify-content:space-between;align-items:end;margin:22px 2px 10px}.section-head h2,.section-head h3{margin:0}.section-head span{color:var(--muted);font-size:13px}
+.stack{display:flex;flex-direction:column;gap:9px}
+.task,.row{display:flex;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;align-items:flex-start}
+.task input{width:22px;height:22px;accent-color:var(--sage)}.task-main{flex:1}.title{font-weight:800}.sub{font-size:13px;color:var(--muted);margin-top:4px}
+.badge{display:inline-block;margin-top:7px;border-radius:999px;padding:4px 9px;background:var(--sage2);font-size:12px;color:#3F5545}
+.metric-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.metric{margin:0;display:flex;justify-content:space-between;align-items:center}.metric strong{font-size:24px}
+.bottom-nav{position:fixed;left:0;right:0;bottom:0;z-index:20;background:rgba(255,255,255,.94);backdrop-filter:blur(18px);border-top:1px solid var(--line);display:flex;justify-content:space-around;padding:8px 6px calc(8px + env(safe-area-inset-bottom))}
+.nav{border:0;background:transparent;color:var(--muted);font-size:12px;padding:9px 10px;border-radius:12px}.nav.active{background:var(--sage2);color:var(--text);font-weight:800}
+.primary,.secondary,.ghost,.pill,.link,.mode-card,.seg{font:inherit;border-radius:12px;padding:10px 14px}.primary{border:0;background:var(--sage);color:white;font-weight:800}.secondary{border:1px solid var(--sage);background:white;color:#486051;font-weight:700}.ghost{border:1px solid var(--line);background:white}.pill{border:1px solid var(--line);background:white}.link{border:0;background:transparent;color:var(--sage);padding:0}
+.full{width:100%}.segmented{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:#EDE9E3;padding:4px;border-radius:14px;margin-bottom:14px}.seg{border:0;background:transparent}.seg.active{background:white;font-weight:800;box-shadow:var(--shadow)}
+.hidden{display:none!important}.check-grid{display:grid;gap:11px}.checkline{display:flex;gap:10px;align-items:center}.checkline input{width:20px;height:20px;accent-color:var(--sage)}
+.chips{display:flex;gap:8px;flex-wrap:wrap}.chip{border:1px solid var(--line);background:white;border-radius:999px;padding:8px 11px}.chip.active{background:var(--sage2);border-color:var(--sage);font-weight:700}
+.mode-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.mode-card{border:1px solid var(--line);background:white}.mode-card.active{border-color:var(--sage);background:var(--sage2);font-weight:800}
+.banner{border-radius:16px;padding:14px 16px;margin-bottom:13px}.travel{background:#E5EDF2}.pms{background:#F4E5E5}.recovery{background:#EEE8DD}
+.product{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px}.product-head{display:flex;justify-content:space-between;gap:12px}.stock{display:flex;gap:7px;align-items:center}.stock button{width:32px;height:32px;border:1px solid var(--line);border-radius:10px;background:white}.product small{color:var(--muted)}
+.handoff{border:1px dashed var(--sage);background:#F7FBF8;border-radius:16px;padding:14px;margin-bottom:12px}
+.note{font-size:12px;line-height:1.5;color:var(--muted);padding:0 4px 15px}
+label{display:block;margin-bottom:13px;font-size:13px;color:var(--muted)}input,textarea,select{width:100%;margin-top:6px;padding:12px;border:1px solid var(--line);border-radius:12px;background:white;font:inherit;color:var(--text)}
+dialog{border:0;border-radius:20px;width:min(92vw,500px);padding:20px}dialog::backdrop{background:rgba(0,0,0,.25)}.dialog-actions{display:flex;justify-content:flex-end;gap:9px}
+.file-label{display:block;border:1px solid var(--sage);border-radius:12px;padding:11px;text-align:center;color:#486051;font-weight:700}.file-label input{display:none}
+.smalltext{font-size:12px}
+#toast{position:fixed;left:50%;bottom:100px;transform:translateX(-50%) translateY(20px);background:#232722;color:white;padding:10px 14px;border-radius:999px;opacity:0;pointer-events:none;transition:.2s;z-index:50;font-size:13px}#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+@media(min-width:760px){.metric-grid{grid-template-columns:repeat(4,1fr)}}
+</style>
+  <title>Jasmine Personal OS</title>
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <div class="eyebrow" id="dateLabel"></div>
+      <h1>Jasmine OS</h1>
+      <p class="subtitle">Personal Operating System</p><p id="buildStatus" class="muted smalltext" aria-live="polite">v4.2 · 正在加载</p>
+    </div>
+    <button id="modeButton" class="pill">普通模式</button>
+  </header>
+
+  <main class="shell">
+    <section id="today" class="screen active">
+      <div class="hero card">
+        <div>
+          <div class="eyebrow">TODAY</div>
+          <h2 id="heroTitle">今天只做真正重要的事。</h2>
+          <p id="heroSub" class="muted"></p>
+        </div>
+        <div class="ring" id="ring"><span id="ringText">0%</span></div>
+      </div>
+
+      <div id="modeBanner"></div>
+
+      <div class="section-head"><h3>今日核心</h3><span id="doneCount">0 / 6</span></div>
+      <div id="coreTasks" class="stack"></div>
+
+      <div class="section-head"><h3>今晚护肤</h3><button class="link" data-goto="skincare">产品库</button></div>
+      <div id="tonightSkin" class="card soft"></div>
+
+      <div class="section-head"><h3>今天运动</h3><button class="link" data-goto="exercise">训练计划</button></div>
+      <div id="todayExercise" class="card soft"></div>
+
+      <div class="section-head"><h3>近 7 天</h3><span>趋势，不看完美</span></div>
+      <div class="metric-grid" id="weekMetrics"></div>
+    </section>
+
+    <section id="skincare" class="screen">
+      <div class="section-head"><h2>护肤</h2><span>先清库存，再极简</span></div>
+      <div class="segmented">
+        <button class="seg active" data-skin-tab="plan">周计划</button>
+        <button class="seg" data-skin-tab="inventory">产品库</button>
+        <button class="seg" data-skin-tab="rules">规则</button>
+      </div>
+
+      <div id="skinPlanPane"><div id="skinWeek" class="stack"></div></div>
+
+      <div id="skinInventoryPane" class="hidden">
+        <div id="inventoryNotice"></div>
+        <div id="productList" class="stack"></div>
+        <button id="addProduct" class="primary full">＋ 添加产品</button>
+      </div>
+
+      <div id="skinRulesPane" class="hidden">
+        <div class="card"><h3>互斥规则</h3>
+          <p>阿达帕林日：不叠加酸。</p>
+          <p>优色林 / 理肤泉三酸日：不叠加阿达帕林。</p>
+          <p>高浓度烟酰胺如果刺痛、泛红，降频并放到修护日。</p>
+          <p class="muted">皮肤持续刺痛、爆皮、明显泛红时，切换为纯修护。</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="diet" class="screen">
+      <div class="section-head"><h2>饮食</h2><span>稳糖 + 前额叶友好</span></div>
+      <div class="card">
+        <h3>今日 4 条</h3>
+        <div id="dietItems" class="check-grid"></div>
+      </div>
+      <div class="card soft">
+        <h3>默认餐盘</h3>
+        <p>½ 蔬菜 + ¼ 蛋白质 + ¼ 主食 + 少量脂肪。</p>
+        <p>甜食尽量放在正餐后；想吃薯片时，先倒小碗，不抱袋吃。</p>
+        <p class="muted">不是戒掉喜欢的食物，而是减少“饿到失控”的机会。</p>
+      </div>
+      <div class="card">
+        <h3>情绪性进食记录</h3>
+        <div class="chips" id="emotionFoodChips"></div>
+      </div>
+    </section>
+
+    <section id="exercise" class="screen">
+      <div class="section-head"><h2>运动</h2><span>力量 + 步行</span></div>
+      <div id="exerciseCard" class="card"></div>
+      <div class="card soft">
+        <h3>最低版本</h3>
+        <p id="minimumExercise"></p>
+        <button id="minExerciseDone" class="secondary full">完成最低版本</button>
+      </div>
+      <div class="card">
+        <h3>本周训练原则</h3>
+        <p>力量训练 2–3 次 + 日常步行。出差时不追求完整训练，只保留最低版本。</p>
+      </div>
+    </section>
+
+    <section id="study" class="screen">
+      <div class="section-head"><h2>英语</h2><span>嵌入生活</span></div>
+      <div class="card">
+        <h3>输入</h3>
+        <p>通勤 / 散步：Podcast、商务英语或客户相关内容 20–30 分钟。</p>
+        <button class="secondary full study-btn" data-study="input">标记完成</button>
+      </div>
+      <div class="card">
+        <h3>输出</h3>
+        <p>跟读 / 复述 / 写 5 句 / 模拟客户沟通 10 分钟。</p>
+        <button class="secondary full study-btn" data-study="output">标记完成</button>
+      </div>
+      <div class="card soft">
+        <h3>最低版本</h3>
+        <p>听 10 分钟 + 说 3 句，也算完成。</p>
+      </div>
+    </section>
+
+    <section id="cycle" class="screen">
+      <div class="section-head"><h2>周期 / PMS</h2><span>只记录，不制造焦虑</span></div>
+      <div class="card">
+        <label>最近一次月经第一天
+          <input id="lastPeriodDate" type="date">
+        </label>
+        <label>常见周期长度（天）
+          <input id="cycleLength" type="number" min="20" max="45" value="30">
+        </label>
+        <button id="saveCycle" class="primary full">保存周期设置</button>
+      </div>
+      <div class="card soft">
+        <h3 id="cycleEstimateTitle">周期提示</h3>
+        <p id="cycleEstimateText" class="muted">填入日期后显示一个粗略周期提示。</p>
+      </div>
+      <div class="card">
+        <h3>今天状态</h3>
+        <div class="chips" id="pmsChips"></div>
+      </div>
+      <div class="note">这只是生活记录，不用于诊断或避孕。周期明显异常、痛经严重或症状加重时应咨询医生。</div>
+    </section>
+
+    <section id="sleep" class="screen">
+      <div class="section-head"><h2>睡眠</h2><span>总开关</span></div>
+      <div class="card">
+        <label>昨晚睡眠时长（小时）
+          <input id="sleepHours" type="number" min="0" max="14" step="0.1" placeholder="7.5">
+        </label>
+        <label>今晚目标上床时间
+          <input id="bedTime" type="time" value="00:00">
+        </label>
+        <button id="saveSleep" class="primary full">保存</button>
+      </div>
+      <div class="card soft">
+        <h3>睡前默认程序</h3>
+        <p>洗澡 → 护肤 → 手机离床 → 明日衣物 → 5 分钟拉伸 → 阅读 → 睡觉。</p>
+      </div>
+    </section>
+
+    <section id="review" class="screen">
+      <div class="section-head"><h2>复盘</h2><span>周 / 月趋势</span></div>
+      <div class="card">
+        <h3>本周一句话</h3>
+        <textarea id="weeklyNote" rows="4" placeholder="这周最值得保留的一件事是什么？"></textarea>
+        <button id="saveWeekly" class="primary full">保存本周复盘</button>
+      </div>
+      <div class="card">
+        <h3>近 30 天完成率</h3>
+        <div id="monthMetrics" class="metric-grid"></div>
+      </div>
+    </section>
+
+    <section id="settings" class="screen">
+      <div class="section-head"><h2>设置</h2><span>模式、提醒、备份</span></div>
+
+      <div class="card">
+        <h3>生活模式</h3>
+        <div class="mode-grid">
+          <button class="mode-card" data-mode="normal">普通模式</button>
+          <button class="mode-card" data-mode="travel">出差模式</button>
+          <button class="mode-card" data-mode="pms">PMS 模式</button>
+          <button class="mode-card" data-mode="recovery">恢复模式</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>提醒</h3>
+        <label>晚间回顾时间 <input id="reminderTime" type="time" value="21:30"></label>
+        <button id="enableNotifications" class="secondary full">允许通知</button>
+        <p class="muted smalltext">本版可在 App 打开时按时间提醒；iPhone 后台网页通知受系统限制。可靠的后台提醒建议配合 ChatGPT 自动化或后续接入推送服务。</p>
+      </div>
+
+      <div class="card">
+        <h3>数据备份</h3>
+        <button id="exportData" class="secondary full">导出 JSON 备份</button>
+        <label class="file-label">导入 JSON 备份
+          <input id="importData" type="file" accept=".json,application/json">
+        </label>
+      </div>
+
+      <div class="card soft">
+        <h3>极简原则</h3>
+        <p>系统只帮助你减少决策，不增加 KPI。连续几天没有打开，也不需要“补打卡”。从今天继续即可。</p>
+      </div>
+    </section>
+  </main>
+
+  <nav class="bottom-nav">
+    <button class="nav active" data-target="today">今日</button>
+    <button class="nav" data-target="skincare">护肤</button>
+    <button class="nav" data-target="diet">饮食</button>
+    <button class="nav" data-target="exercise">运动</button>
+    <button class="nav" data-target="study">英语</button>
+    <button class="nav" data-target="settings">设置</button>
+  </nav>
+
+  <dialog id="modeDialog">
+    <h3>切换模式</h3>
+    <div class="mode-grid">
+      <button class="mode-card" data-dialog-mode="normal">普通</button>
+      <button class="mode-card" data-dialog-mode="travel">出差</button>
+      <button class="mode-card" data-dialog-mode="pms">PMS</button>
+      <button class="mode-card" data-dialog-mode="recovery">恢复</button>
+    </div>
+    <button id="closeMode" class="ghost full">关闭</button>
+  </dialog>
+
+  <dialog id="productDialog">
+    <form id="productForm">
+      <h3>添加产品</h3>
+      <label>产品名<input id="pName" required></label>
+      <label>类别<input id="pCategory" placeholder="修护 / 酸 / 提亮"></label>
+      <label>库存（瓶）<input id="pStock" type="number" min="0" step="0.1" value="1"></label>
+      <label>当前角色<input id="pRole" placeholder="当前主力 / 候补"></label>
+      <label>用完后回购？
+        <select id="pRepurchase"><option>待决定</option><option>是</option><option>否</option><option>可选</option></select>
+      </label>
+      <div class="dialog-actions">
+        <button type="button" id="cancelProduct" class="ghost">取消</button>
+        <button class="primary">保存</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toast"></div>
+  <script>
+(function(){
+ function switchScreen(id){var target=document.getElementById(id);if(!target)return;document.querySelectorAll('.screen').forEach(function(s){s.classList.toggle('active',s===target)});document.querySelectorAll('.nav').forEach(function(b){b.classList.toggle('active',b.getAttribute('data-target')===id)});window.scrollTo(0,0);}
+ document.addEventListener('click',function(e){var t=e.target.closest('.nav[data-target], [data-goto]');if(t)switchScreen(t.getAttribute('data-target')||t.getAttribute('data-goto'));},true);
+ window.addEventListener('error',function(){var label=document.getElementById('buildStatus');if(label)label.textContent='v4.2 · 发现脚本异常（导航备用通道可用）';});
+ window.addEventListener('unhandledrejection',function(){var label=document.getElementById('buildStatus');if(label)label.textContent='v4.2 · 部分功能异常';});
+})();
+</script>
+<script>
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const dayNames=['周日','周一','周二','周三','周四','周五','周六'];
+const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`, todayKey=()=>iso(new Date());
+const DEFAULT_PRODUCTS=[
+{name:'优色林清痘净颜精华',cat:'2%水杨酸+淡印活性',stock:2,role:'当前酸类主力',repurchase:'否',group:'acid',priority:1},
+{name:'理肤泉三酸精华',cat:'复合酸',stock:1,role:'封存候补',repurchase:'否',group:'acid',priority:2},
+{name:'理肤泉B5霜',cat:'修护',stock:1,role:'急救/保湿',repurchase:'可选',group:'repair'},
+{name:'科颜萃B5精华',cat:'修护保湿',stock:1,role:'日常修护',repurchase:'可选',group:'repair'},
+{name:'DR.WU焕肤抛光修护精粹乳',cat:'修护乳',stock:1,role:'日常保湿',repurchase:'否',group:'repair'},
+{name:'DR.WU美白淡斑焕肤精粹水',cat:'提亮型精粹水',stock:1,role:'辅助提亮',repurchase:'否',group:'bright'},
+{name:'DR.WU透光美白赋活面霜',cat:'提亮面霜',stock:1,role:'保湿+提亮',repurchase:'否',group:'bright'},
+{name:'阿达帕林',cat:'维A类控痘',stock:1,role:'长期核心',repurchase:'是',group:'retinoid'},
+{name:'12%烟酰胺+2%α熊果苷+1%传明酸精华',cat:'高浓度提亮',stock:1,role:'库存消耗',repurchase:'否',group:'bright'}
+];
+const SKIN={
+'周一':['阿达帕林','洁面 / 脸干 → 阿达帕林 → 修护乳/B5','不叠加酸'],
+'周二':['酸类主力','洁面 → 当前酸类主力 → B5/修护乳','不叠加阿达帕林'],
+'周三':['提亮修护','洁面 → 提亮精华 → DR.WU面霜/修护乳','刺激时纯修护'],
+'周四':['阿达帕林','洁面 / 脸干 → 阿达帕林 → 修护乳/B5','不叠加酸'],
+'周五':['酸类主力/修护','洁面 → 当前酸类主力（耐受时）→ 修护','皮肤干就休息'],
+'周六':['温和美白','洁面 → DR.WU精粹水 → 美白霜','温和清库存'],
+'周日':['纯修护','洁面 → B5 → 修护乳/B5霜','不安排强活性']
+};
+const EX={
+'周一':['下肢力量','45–60 分钟','深蹲 + 臀桥 15 分钟'],
+'周二':['快走 / 散步','30 分钟','饭后走 10 分钟'],
+'周三':['上肢 + 核心','45–60 分钟','15 分钟简化训练'],
+'周四':['恢复 / 步行','20–40 分钟','饭后走 10 分钟'],
+'周五':['全身力量','45 分钟','15 分钟全身'],
+'周六':['喜欢的运动','30–60 分钟','轻松走路'],
+'周日':['休息','—','散步即可']
+};
+const MODES={
+normal:{name:'普通模式',cls:'',title:'按正常节奏生活。',sub:'不追求满分，保持基本盘。'},
+travel:{name:'出差模式',cls:'travel',title:'Travel Minimum',sub:'蛋白质早餐 · 饭后走路 · 15分钟训练 · 基础护肤 · 英语10分钟'},
+pms:{name:'PMS 模式',cls:'pms',title:'PMS：降低摩擦，不降低照顾',sub:'允许食欲和能量波动；运动可降级，优先睡眠与规律进食。'},
+recovery:{name:'恢复模式',cls:'recovery',title:'恢复模式：先把屏障和精力拉回来',sub:'护肤纯修护 · 运动只散步 · 睡眠优先 · 不补作业。'}
+};
+function load(){
+ try{return JSON.parse(localStorage.getItem('jasmineOS'))||null}catch{return null}
+}
+let state=load()||{
+ version:3, mode:'normal', products:DEFAULT_PRODUCTS, logs:{}, weeklyNotes:{},
+ cycle:{lastPeriod:'',length:30}, settings:{bedTime:'00:00',reminderTime:'21:30'}
+};
+if(!state || typeof state!=='object' || Array.isArray(state))state={};
+if(!Array.isArray(state.products))state.products=DEFAULT_PRODUCTS;
+state.mode=Object.prototype.hasOwnProperty.call(MODES,state.mode)?state.mode:'normal';
+state.logs=state.logs&&typeof state.logs==='object'?state.logs:{};
+state.weeklyNotes=state.weeklyNotes&&typeof state.weeklyNotes==='object'?state.weeklyNotes:{};
+state.cycle=state.cycle&&typeof state.cycle==='object'?state.cycle:{lastPeriod:'',length:30};
+state.settings=state.settings&&typeof state.settings==='object'?state.settings:{bedTime:'00:00',reminderTime:'21:30'};
+function save(){try{localStorage.setItem('jasmineOS',JSON.stringify(state))}catch(e){toast('本机存储不可用，请导出备份');}}
+function log(){
+ const k=todayKey();
+ if(!state.logs[k]) state.logs[k]={
+  skincare:false,diet:false,exercise:false,study:false,sleep:false,review:false,
+  dietItems:{protein:false,veg:false,walk:false,sweets:false},emotionFood:'无',
+  studyItems:{input:false,output:false},sleepHours:null,pms:[]
+ };
+ const l=state.logs[k];l.dietItems??={protein:false,veg:false,walk:false,sweets:false};l.studyItems??={input:false,output:false};if(!Array.isArray(l.pms))l.pms=[];
+ return l;
+}
+function toast(t){const el=$('#toast');el.textContent=t;el.classList.add('show');setTimeout(()=>el.classList.remove('show'),1800)}
+function activeAcid(){
+ return state.products.filter(p=>p.group==='acid'&&Number(p.stock)>0).sort((a,b)=>(a.priority||99)-(b.priority||99))[0];
+}
+function modeAdjustedSkin(day){
+ const m=state.mode;
+ if(m==='recovery') return ['纯修护','洁面 → B5 → 修护乳/B5霜','暂停所有强活性'];
+ if(m==='travel') return ['基础护肤','洁面 → 修护乳；白天防晒','出差只守基本盘'];
+ const base=[...SKIN[day]];
+ const acid=activeAcid();
+ if(base[0].includes('酸类')) {
+   if(acid) base[1]=`洁面 → ${acid.name} → B5/修护乳`;
+   else base[1]='洁面 → 纯修护（酸类库存已清空）';
+ }
+ if(m==='pms' && (day==='周五'||day==='周六')) return ['修护优先','洁面 → B5 → 修护乳/面霜','状态差时不刷酸'];
+ return base;
+}
+function modeAdjustedExercise(day){
+ const b=[...EX[day]];
+ if(state.mode==='travel') return ['出差最低训练','15 分钟', '深蹲 + 臀桥 + 俯卧撑/墙推 + 平板'];
+ if(state.mode==='pms') return [b[0]+'（可降级）',b[1],'散步 10–20 分钟也算完成'];
+ if(state.mode==='recovery') return ['恢复活动','10–30 分钟','轻松散步即可'];
+ const phase=healthPhase();
+ if(phase.key==='pre' || phase.key==='menstrual') return [b[0]+'（按体感）',b[1],'不适时散步、拉伸或休息'];
+ return b;
+}
+function renderHeader(){
+ const d=new Date();$('#dateLabel').textContent=`${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()}日 · ${dayNames[d.getDay()]}`;
+ $('#modeButton').textContent=MODES[state.mode].name;
+}
+function renderMode(){
+ const m=MODES[state.mode];
+ $('#modeBanner').innerHTML=state.mode==='normal'?'':`<div class="banner ${m.cls}"><strong>${m.title}</strong><div class="sub">${m.sub}</div></div>`;
+ $('#heroSub').textContent=m.sub;
+ $$('[data-mode]').forEach(b=>b.classList.toggle('active',b.dataset.mode===state.mode));
+}
+function renderToday(){
+ const l=log(), tasks=[
+ ['skincare','护肤','完成今晚计划；不叠加互斥活性'],
+ ['diet','饮食','蛋白质 + 蔬菜 + 饭后走路'],
+ ['exercise','运动','正式版或最低版本'],
+ ['study','英语','输入或输出至少 10 分钟'],
+ ['sleep','睡眠','给自己 ≥ 7 小时睡眠机会'],
+ ['review','30秒复盘','今天有一件事做得不错就够了']
+ ];
+ const box=$('#coreTasks');box.innerHTML='';
+ tasks.forEach(([k,t,s])=>{const e=document.createElement('label');e.className='task';e.innerHTML=`<input type=checkbox data-core="${k}" ${l[k]?'checked':''}><div class=task-main><div class=title>${t}</div><div class=sub>${s}</div></div>`;box.appendChild(e)});
+ $$('[data-core]').forEach(i=>i.onchange=()=>{l[i.dataset.core]=i.checked;save();renderToday()});
+ const done=tasks.filter(([k])=>l[k]).length,pct=Math.round(done/tasks.length*100);
+ $('#doneCount').textContent=`${done} / ${tasks.length}`;$('#ringText').textContent=pct+'%';$('#ring').style.background=`conic-gradient(var(--sage) ${pct}%,#E7E3DD ${pct}%)`;
+ const day=dayNames[new Date().getDay()], s=modeAdjustedSkin(day);
+ $('#tonightSkin').innerHTML=`<h3>${day} · ${s[0]}</h3><p>${s[1]}</p><span class=badge>${s[2]}</span>`;
+ const e=modeAdjustedExercise(day);$('#todayExercise').innerHTML=`<h3>${e[0]}</h3><p>${e[1]}</p><span class=badge>最低版：${e[2]}</span>`;
+ renderMetrics(7,'#weekMetrics');
+}
+function renderMetrics(days,target){
+ const keys=[['skincare','护肤'],['diet','饮食'],['exercise','运动'],['study','英语']];
+ const today=new Date(), rows=Object.entries(state.logs).filter(([d])=>{const diff=(today-new Date(d))/86400000;return diff>=0&&diff<days});
+ const el=$(target);el.innerHTML='';
+ keys.forEach(([k,name])=>{const p=rows.length?Math.round(rows.filter(([,v])=>v[k]).length/rows.length*100):0;el.insertAdjacentHTML('beforeend',`<div class="metric card"><span>${name}</span><strong>${p}%</strong></div>`)});
+}
+function renderSkin(){
+ const day=dayNames[new Date().getDay()], box=$('#skinWeek');box.innerHTML='';
+ ['周一','周二','周三','周四','周五','周六','周日'].forEach(d=>{const s=modeAdjustedSkin(d);box.insertAdjacentHTML('beforeend',`<div class="row ${d===day?'today':''}"><div style="width:46px;font-weight:800">${d}</div><div><div class=title>${s[0]}</div><div class=sub>${s[1]}</div><span class=badge>${s[2]}</span></div></div>`)});
+ const acid=activeAcid(), next=state.products.filter(p=>p.group==='acid'&&Number(p.stock)>0).sort((a,b)=>(a.priority||99)-(b.priority||99))[1];
+ $('#inventoryNotice').innerHTML=acid?`<div class=handoff><strong>当前酸类主力：</strong>${acid.name}${next?`<br><span class=sub>用完后自动候补：${next.name}</span>`:''}</div>`:`<div class=handoff>酸类库存已清空。以后无需同时囤多瓶酸。</div>`;
+ const pbox=$('#productList');pbox.innerHTML='';
+ state.products.forEach((p,i)=>pbox.insertAdjacentHTML('beforeend',`<div class=product><div class=product-head><div><div class=title>${p.name}</div><small>${p.cat} · ${p.role}</small></div><div class=stock><button data-dec="${i}">−</button><strong>${Number(p.stock).toFixed(1)}</strong><button data-inc="${i}">＋</button></div></div><div class=sub>回购：${p.repurchase||'待决定'}</div></div>`));
+ $$('[data-dec]').forEach(b=>b.onclick=()=>{let p=state.products[+b.dataset.dec];p.stock=Math.max(0,Number(p.stock)-.5);save();renderAll(); if(p.stock===0)toast(`${p.name} 已空瓶`)});
+ $$('[data-inc]').forEach(b=>b.onclick=()=>{state.products[+b.dataset.inc].stock=Number(state.products[+b.dataset.inc].stock)+.5;save();renderAll()});
+}
+function renderDiet(){
+ const l=log(),items=[['protein','每餐优先蛋白质'],['veg','至少两餐有蔬菜/纤维'],['walk','至少一次饭后走 10–15 分钟'],['sweets','甜食尽量不空腹单独吃']];
+ const b=$('#dietItems');b.innerHTML='';items.forEach(([k,t])=>b.insertAdjacentHTML('beforeend',`<label class=checkline><input type=checkbox data-diet="${k}" ${l.dietItems[k]?'checked':''}><span>${t}</span></label>`));
+ $$('[data-diet]').forEach(i=>i.onchange=()=>{l.dietItems[i.dataset.diet]=i.checked;l.diet=Object.values(l.dietItems).filter(Boolean).length>=3;save();renderToday()});
+ const vals=['无','轻微','明显'];$('#emotionFoodChips').innerHTML=vals.map(v=>`<button class="chip ${l.emotionFood===v?'active':''}" data-emotion="${v}">${v}</button>`).join('');
+ $$('[data-emotion]').forEach(b=>b.onclick=()=>{l.emotionFood=b.dataset.emotion;save();renderDiet()});
+}
+function renderExercise(){
+ const day=dayNames[new Date().getDay()], e=modeAdjustedExercise(day), l=log();
+ $('#exerciseCard').innerHTML=`<div class=eyebrow>${day}</div><h2>${e[0]}</h2><p>${e[1]}</p><button id=fullExercise class="primary full">${l.exercise?'已完成 ✓':'完成正式版'}</button>`;
+ $('#minimumExercise').textContent=e[2];
+ $('#fullExercise').onclick=()=>{l.exercise=!l.exercise;save();renderAll()};
+ $('#minExerciseDone').textContent=l.exercise?'已完成 ✓':'完成最低版本';
+ $('#minExerciseDone').onclick=()=>{l.exercise=true;save();renderAll();toast('最低版本也算完成')};
+}
+function renderStudy(){
+ const l=log();$$('.study-btn').forEach(b=>{const k=b.dataset.study;b.textContent=l.studyItems[k]?'已完成 ✓':'标记完成';b.classList.toggle('primary',l.studyItems[k]);b.onclick=()=>{l.studyItems[k]=!l.studyItems[k];l.study=Object.values(l.studyItems).some(Boolean);save();renderAll()}});
+}
+function renderCycle(){
+ $('#lastPeriodDate').value=state.cycle.lastPeriod||'';$('#cycleLength').value=state.cycle.length||30;
+ const l=log(),vals=['无','食欲↑','水肿','情绪波动','疲劳','痛经'];
+ $('#pmsChips').innerHTML=vals.map(v=>`<button class="chip ${l.pms.includes(v)?'active':''}" data-pms="${v}">${v}</button>`).join('');
+ $$('[data-pms]').forEach(b=>b.onclick=()=>{const v=b.dataset.pms;l.pms=l.pms.includes(v)?l.pms.filter(x=>x!==v):[...l.pms,v];save();renderCycle()});
+ if(state.cycle.lastPeriod){
+   const last=new Date(state.cycle.lastPeriod),len=Number(state.cycle.length||30),next=new Date(last);next.setDate(last.getDate()+len);
+   const diff=Math.ceil((next-new Date(todayKey()))/86400000);
+   $('#cycleEstimateTitle').textContent='粗略周期提示';
+   $('#cycleEstimateText').textContent=diff>=0?`按 ${len} 天周期估算，距离下一次月经约 ${diff} 天。`:`估算日期已过 ${Math.abs(diff)} 天；如果周期持续明显延迟，可记录后再评估。`;
+ }
+}
+function renderSleep(){
+ const l=log();$('#sleepHours').value=l.sleepHours??'';$('#bedTime').value=state.settings.bedTime||'00:00';
+}
+function renderReview(){renderMetrics(30,'#monthMetrics');const ws=weekStartKey();$('#weeklyNote').value=state.weeklyNotes[ws]||''}
+function weekStartKey(){const d=new Date(),x=d.getDay()===0?6:d.getDay()-1;d.setDate(d.getDate()-x);return iso(d)}
+function renderSettings(){
+ $('#reminderTime').value=state.settings.reminderTime||'21:30';$$('[data-mode]').forEach(b=>b.classList.toggle('active',b.dataset.mode===state.mode));
+}
+function renderAll(){ensureHealth();renderHeader();renderMode();renderToday();renderSkin();renderDiet();renderExercise();renderStudy();renderCycle();renderSleep();renderReview();renderSettings();renderHealth()}
+
+// Cycle-aware health: all entries remain in the existing local backup.
+function ensureHealth(){
+ state.health??={};state.health.entries??={};state.health.goal??={};state.health.periods??=[];state.health.medical??={};
+ state.cycle??={lastPeriod:'',length:30};state.logs??={};
+}
+const dateIndex=s=>/^\d{4}-\d{2}-\d{2}$/.test(s||'')?Date.parse(s+'T00:00:00Z')/86400000:NaN;
+function healthPhase(){
+ const last=state.cycle?.lastPeriod, len=Number(state.cycle?.length||30), d=dateIndex(todayKey())-dateIndex(last)+1;
+ const unknown={key:'unknown',name:'周期待记录',day:null,remaining:null,advice:'记录最近一次月经第一天；饮食和运动先保持正常。'};
+ if(!Number.isFinite(d)||d<1||d>len)return unknown;
+ const remaining=len-d+1, bleed=Number(state.cycle?.bleedDays||5), ov=len-14;
+ if(d<=bleed)return {key:'menstrual',name:'月经期（估计）',day:d,remaining,advice:'正常进食，按疼痛和精力调整活动；热敷或休息，不强求减重。'};
+ if(remaining<=7)return {key:'pre',name:'经前7天（估计）',day:d,remaining,advice:'减少高盐加工食品，正常饮水、保证睡眠；体重上涨可能是水分，不追加节食。'};
+ if(d<ov-1)return {key:'follicular',name:'卵泡期（估计）',day:d,remaining,advice:'按体感规律力量训练、饭后散步；可记录经后体重基准。'};
+ if(d<=ov+1)return {key:'ovulation',name:'排卵期（估计）',day:d,remaining,advice:'均衡饮食，保持训练节奏；日期估算不能确认排卵。'};
+ return {key:'luteal',name:'黄体期（估计）',day:d,remaining,advice:'规律进食、少盐、充足睡眠；食欲或疲劳增加时灵活调整。'};
+}
+function installHealth(){
+ ensureHealth();
+ $('#cycle .section-head span').textContent='健康管理 · 周期感知';
+ $('#saveCycle').insertAdjacentHTML('beforebegin','<label>通常经期持续（天，仅用于估算）<input id="healthBleed" type="number" min="2" max="10" value="5"></label>');
+ $('#cycle').insertAdjacentHTML('beforeend',`<div class="card">
+ <div class="eyebrow">HEALTH & BODY</div><h3>生活化减脂 · 长期目标</h3>
+ <p class="muted smalltext">目标可选，不设强制截止日期；优先维持规律月经、精力及身体舒适度。</p>
+ <div class="mode-grid"><label>目标下限（斤）<input id="healthGoalMin" type="number" min="60" max="500" step="0.1" placeholder="选填"></label><label>目标上限（斤）<input id="healthGoalMax" type="number" min="60" max="500" step="0.1" placeholder="选填"></label></div>
+ <button id="healthSaveGoal" class="secondary full">保存目标 / 清空目标</button>
+ <div id="healthStats" style="margin-top:12px"></div>
+ </div>
+ <div class="card"><h3>每日健康记录</h3><p class="muted smalltext">可按实际日期补记；称重可选，症状按体感记录。</p>
+ <label>日期<input id="healthDate" type="date"></label>
+ <div class="mode-grid"><label>晨起体重（斤）<input id="healthWeight" type="number" min="60" max="500" step="0.1" placeholder="选填"></label><label>腰围（cm）<input id="healthWaist" type="number" min="35" max="200" step="0.1" placeholder="选填"></label></div>
+ <label>脸部 / 眼皮水肿<select id="healthEdema"><option value="">未记录</option><option value="0">无</option><option value="1">轻微</option><option value="2">明显</option><option value="3">严重</option></select></label>
+ <label>下颌 / 颈部痘痘<select id="healthAcne"><option value="">未记录</option><option value="0">无</option><option value="1">白头 / 少量</option><option value="2">红肿 / 深层硬痛</option><option value="3">多发 / 持续疼痛</option></select></label>
+ <label>痛经 / 疼痛（0–10）<input id="healthPain" type="number" min="0" max="10" step="1" placeholder="选填"></label>
+ <label>身体状态 / 理疗 / 饮食备注<textarea id="healthNote" rows="2" placeholder="选填"></textarea></label>
+ <button id="healthSaveDay" class="primary full">保存健康记录</button></div>
+ <div class="card"><h3>体重与症状趋势</h3><div id="healthTrend"></div><p class="muted smalltext">七日均值按有记录的日期计算；经后基准用已记录月经开始后的第6–10天，至少一次称重即可显示样本数。优先比较相近周期阶段，不把短期波动当作脂肪变化。</p><div id="healthHistory" class="stack"></div></div>
+ <div class="card soft"><h3>生活方式基本盘</h3><p>正常吃饭：½ 蔬菜 + ¼ 蛋白质 + ¼ 主食；优先全谷、少盐加工食物，饭后散步 10–15 分钟。按耐受每周力量训练 2–3 次、有氧累计约150分钟；睡眠7–9小时。</p><p>颈部有炎性痘痘时避免刮痧、强按摩或直接艾灸。护肤持续、温和；刺激时暂停活性。不要自行服用利尿剂。</p></div>
+ <div class="card"><h3>健康复查 · 私人档案</h3><p class="muted smalltext">仅本机保存；由医生确定检查及解释结果。经后仍肿、尿量减少需就医；突发呼吸困难、唇舌肿胀需急诊。</p>
+ <label>复查日期<input id="healthExamDate" type="date"></label><label>报告摘要及医生建议<textarea id="healthExamNotes" rows="5" placeholder="例如空腹血糖、HbA1c、血脂、尿常规、肾功能、电解质、甲状腺功能；按报告原单位填写"></textarea></label>
+ <button id="healthSaveExam" class="secondary full">保存复查档案</button><div id="healthExamHistory" class="stack" style="margin-top:12px"></div></div>
+ <div class="note">记录只存在此浏览器。导出 JSON 可备份全部模块，请妥善保管。不要将包含健康记录的备份上传公开仓库。</div>`);
+ $('#today #modeBanner').insertAdjacentHTML('afterend','<div class="card soft"><div class="section-head" style="margin:0 0 8px"><h3>周期 · 健康</h3><button class="link" data-goto="cycle">查看 / 记录</button></div><p id="healthToday" style="margin:0"></p></div>');
+ $('#diet .section-head').insertAdjacentHTML('afterend','<div class="card soft"><h3>今日周期饮食建议</h3><p id="healthDietAdvice"></p><button class="link" data-goto="cycle">健康目标与记录</button></div>');
+ $('.bottom-nav').insertAdjacentHTML('beforeend','<button class="nav" data-target="cycle" style="padding-left:5px;padding-right:5px">健康</button>');
+ $('.bottom-nav').style.flexWrap='wrap';
+ $('#settings .section-head').insertAdjacentHTML('afterend','<div class="card"><h3>更多记录</h3><div class="mode-grid"><button class="secondary" id="openSleep">睡眠</button><button class="secondary" id="openReview">周/月复盘</button></div></div>');
+ function openExtra(id){$$('.nav').forEach(x=>x.classList.toggle('active',x.dataset.target==='settings'));$$('.screen').forEach(x=>x.classList.toggle('active',x.id===id));scrollTo({top:0,behavior:'smooth'})}
+ $('#openSleep').onclick=()=>openExtra('sleep');$('#openReview').onclick=()=>openExtra('review');
+ $('#healthDate').value=todayKey();$('#healthDate').max=todayKey();$('#healthExamDate').max=todayKey();
+ $('#healthDate').onchange=renderHealthEntry;
+ $('#healthSaveGoal').onclick=()=>{
+ const a=$('#healthGoalMin'),b=$('#healthGoalMax');
+ if(!a.value&&!b.value){state.health.goal={};}else if(!a.value||!b.value||!a.checkValidity()||!b.checkValidity()||+a.value>+b.value)return toast('请填写有效的目标范围');
+ else state.health.goal={min:+a.value,max:+b.value};
+ save();renderHealth();toast('目标已保存');
+ };
+ $('#healthSaveDay').onclick=()=>{
+ const date=$('#healthDate').value;
+ if(!date||date>todayKey()||!$('#healthDate').checkValidity())return toast('请选择有效日期');
+ for(const id of ['healthWeight','healthWaist','healthPain'])if(!$('#'+id).checkValidity())return toast('请检查数值范围');
+ const val=id=>$('#'+id).value===''?null:Number($('#'+id).value);
+ const row={weight:val('healthWeight'),waist:val('healthWaist'),edema:val('healthEdema'),acne:val('healthAcne'),pain:val('healthPain'),note:$('#healthNote').value.trim()};
+ if(Object.values(row).every(x=>x===null||x===''))delete state.health.entries[date];else state.health.entries[date]=row;
+ save();renderHealth();toast('健康记录已保存');
+ };
+ $('#healthSaveExam').onclick=()=>{
+ const date=$('#healthExamDate').value;
+ if(!date||date>todayKey())return toast('请选择有效复查日期');
+ const note=$('#healthExamNotes').value.trim();if(note)state.health.medical[date]=note;else delete state.health.medical[date];
+ save();renderHealth();toast('复查档案已保存');
+ };
+ $('#healthExamDate').onchange=()=>{$('#healthExamNotes').value=state.health.medical[$('#healthExamDate').value]||''};
+ const match=location.hash.match(/^#health-goal=(\d+(?:\.\d+)?),(\d+(?:\.\d+)?)$/);
+ if(match){const a=+match[1],b=+match[2];if(a>=60&&b<=500&&a<=b&&!state.health.goal.min){state.health.goal={min:a,max:b};save()}history.replaceState(null,'',location.pathname+location.search+'#health')}
+}
+function renderHealthEntry(){
+ const e=state.health.entries[$('#healthDate').value]||{};
+ for(const [id,k] of [['healthWeight','weight'],['healthWaist','waist'],['healthEdema','edema'],['healthAcne','acne'],['healthPain','pain'],['healthNote','note']])$('#'+id).value=e[k]??'';
+}
+function renderHealth(){
+ const p=healthPhase(), goal=state.health.goal;
+ $('#healthBleed').value=state.cycle.bleedDays||5;
+ $('#cycleEstimateTitle').textContent=p.name;
+ $('#cycleEstimateText').textContent=(p.day?'周期第 '+p.day+' 天 · 预计距下次月经 '+p.remaining+' 天。':'')+p.advice+' 此估算不用于避孕或诊断。';
+ $('#healthToday').textContent=p.name+' · '+p.advice;
+ $('#healthDietAdvice').textContent=p.advice;
+ $('#healthGoalMin').value=goal.min??'';$('#healthGoalMax').value=goal.max??'';
+ renderHealthEntry();
+ const rows=Object.entries(state.health.entries).sort(([a],[b])=>a.localeCompare(b)), weights=rows.filter(([,e])=>typeof e.weight==='number'&&Number.isFinite(e.weight));
+ const recent=weights.filter(([d])=>{const gap=dateIndex(todayKey())-dateIndex(d);return gap>=0&&gap<=6});
+ const mean=xs=>xs.length?(xs.reduce((sum,[,e])=>sum+e.weight,0)/xs.length).toFixed(1)+' 斤（'+xs.length+'次）':'暂无记录';
+ const periods=[...new Set([...state.health.periods,state.cycle.lastPeriod].filter(Boolean))].sort();
+ const baselines=periods.map(d=>[d,weights.filter(([x])=>{const n=dateIndex(x)-dateIndex(d);return n>=5&&n<=9})]).filter(([,xs])=>xs.length).slice(-3);
+ $('#healthStats').textContent=(goal.min?'目标范围 '+goal.min+'–'+goal.max+' 斤；':'未设目标；')+'近7日平均：'+mean(recent);
+ const trend=$('#healthTrend');trend.replaceChildren();
+ const txt=document.createElement('p');txt.textContent='经后基准：'+(baselines.length?baselines.map(([d,x])=>d+'：'+mean(x)).join('；'):'记录月经及经后体重后显示');trend.append(txt);
+ const samples=weights.slice(-30);
+ if(samples.length>1){
+ const ns='http://www.w3.org/2000/svg', svg=document.createElementNS(ns,'svg');svg.setAttribute('viewBox','0 0 320 115');svg.setAttribute('width','100%');svg.setAttribute('role','img');svg.setAttribute('aria-label','最近体重记录折线');
+ const vals=samples.map(([,e])=>e.weight), lo=Math.min(...vals)-.5,hi=Math.max(...vals)+.5, x0=dateIndex(samples[0][0]),span=Math.max(1,dateIndex(samples.at(-1)[0])-x0);
+ const xy=([d,e])=>[15+(dateIndex(d)-x0)/span*290,95-(e.weight-lo)/(hi-lo)*75];
+ const line=document.createElementNS(ns,'polyline');line.setAttribute('points',samples.map(a=>xy(a).join(',')).join(' '));line.setAttribute('fill','none');line.setAttribute('stroke','#758F7C');line.setAttribute('stroke-width','2');svg.append(line);
+ for(const a of samples){const c=document.createElementNS(ns,'circle'),[x,y]=xy(a);c.setAttribute('cx',x);c.setAttribute('cy',y);c.setAttribute('r','2.5');c.setAttribute('fill','#758F7C');svg.append(c)}
+ trend.append(svg);
+ }
+ const historyBox=$('#healthHistory');historyBox.replaceChildren();
+ const names=['无','轻微','明显','严重'], acne=['无','白头/少量','红肿/硬痛','多发/持续疼痛'];
+ for(const [d,e] of rows.slice(-14).reverse()){
+ const b=document.createElement('button');b.className='secondary full';b.style.textAlign='left';b.textContent=[d,e.weight!=null?e.weight+'斤':null,e.waist!=null?'腰围 '+e.waist+'cm':null,e.edema!=null?'水肿 '+names[e.edema]:null,e.acne!=null?'痘痘 '+acne[e.acne]:null,e.pain!=null?'疼痛 '+e.pain+'/10':null].filter(Boolean).join(' · ');b.onclick=()=>{$('#healthDate').value=d;renderHealthEntry();$('#healthDate').scrollIntoView({behavior:'smooth',block:'center'})};historyBox.append(b);
+ }
+ if(!rows.length)historyBox.textContent='暂无健康记录。';
+ const med=$('#healthExamHistory');med.replaceChildren();for(const d of Object.keys(state.health.medical).sort().reverse()){
+ const b=document.createElement('button');b.className='secondary full';b.textContent=d+' · 查看 / 编辑复查';b.onclick=()=>{$('#healthExamDate').value=d;$('#healthExamNotes').value=state.health.medical[d]};med.append(b);
+ }
+}
+function navigate(target){
+ const screen=document.getElementById(target);if(!screen)return;
+ $$('.nav').forEach(b=>b.classList.toggle('active',b.dataset.target===target));
+ $$('.screen').forEach(x=>x.classList.toggle('active',x===screen));
+ window.scrollTo({top:0,behavior:'smooth'});
+}
+document.addEventListener('click',e=>{
+ const nav=e.target.closest('.nav[data-target]');if(nav){navigate(nav.dataset.target);return}
+ const go=e.target.closest('[data-goto]');if(go)navigate(go.dataset.goto);
+});
+installHealth();
+$$('[data-skin-tab]').forEach(b=>b.onclick=()=>{$$('[data-skin-tab]').forEach(x=>x.classList.remove('active'));b.classList.add('active');['plan','inventory','rules'].forEach(t=>$(`#skin${t[0].toUpperCase()+t.slice(1)}Pane`).classList.toggle('hidden',b.dataset.skinTab!==t))});
+$('#modeButton').onclick=()=>$('#modeDialog').showModal();$('#closeMode').onclick=()=>$('#modeDialog').close();
+$$('[data-dialog-mode]').forEach(b=>b.onclick=()=>{state.mode=b.dataset.dialogMode;save();$('#modeDialog').close();renderAll()});
+$$('[data-mode]').forEach(b=>b.onclick=()=>{state.mode=b.dataset.mode;save();renderAll();toast(`已切换：${MODES[state.mode].name}`)});
+$('#saveCycle').onclick=()=>{ensureHealth();const date=$('#lastPeriodDate').value,len=$('#cycleLength'),bleed=$('#healthBleed');if((date&&date>todayKey())||!len.checkValidity()||!bleed.checkValidity())return toast('请检查周期日期及天数');state.health.periods=[...new Set([...state.health.periods,state.cycle.lastPeriod,date].filter(Boolean))].sort();state.cycle.lastPeriod=date;state.cycle.length=Number(len.value||30);state.cycle.bleedDays=Number(bleed.value||5);save();renderAll();toast('周期设置已保存')};
+$('#saveSleep').onclick=()=>{const l=log();l.sleepHours=Number($('#sleepHours').value||0)||null;l.sleep=(l.sleepHours||0)>=7;state.settings.bedTime=$('#bedTime').value;save();renderAll();toast('睡眠已保存')};
+$('#saveWeekly').onclick=()=>{state.weeklyNotes[weekStartKey()]=$('#weeklyNote').value;save();toast('本周复盘已保存')};
+$('#addProduct').onclick=()=>$('#productDialog').showModal();$('#cancelProduct').onclick=()=>$('#productDialog').close();
+$('#productForm').onsubmit=e=>{e.preventDefault();state.products.push({name:$('#pName').value.trim(),cat:$('#pCategory').value.trim()||'未分类',stock:Number($('#pStock').value||1),role:$('#pRole').value.trim()||'库存',repurchase:$('#pRepurchase').value,group:'other'});save();$('#productDialog').close();e.target.reset();renderAll()};
+$('#enableNotifications').onclick=async()=>{if(!('Notification'in window))return toast('当前浏览器不支持通知');const p=await Notification.requestPermission();toast(p==='granted'?'已允许通知':'未获得通知权限')};
+$('#reminderTime').onchange=()=>{state.settings.reminderTime=$('#reminderTime').value;save()};
+setInterval(()=>{if(!('Notification' in window)||Notification.permission!=='granted')return;const d=new Date(),t=state.settings.reminderTime;if(!t)return;const now=`${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;const key=`notify-${todayKey()}-${t}`;if(now===t&&!sessionStorage.getItem(key)){new Notification('Jasmine OS',{body:'30秒回顾：护肤、运动、英语、睡眠准备。'});sessionStorage.setItem(key,'1')}},30000);
+$('#exportData').onclick=()=>{const blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`Jasmine_OS_backup_${todayKey()}.json`;a.click();URL.revokeObjectURL(a.href)};
+$('#importData').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{state=JSON.parse(r.result);save();renderAll();toast('备份已导入')}catch{alert('备份文件无法读取')}};r.readAsText(f)};
+if('serviceWorker'in navigator&&!location.pathname.endsWith('/repair-42.html'))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+renderAll();
+
+if(location.hash==='#health')navigate('cycle');
+var bootLabel=document.getElementById('buildStatus');if(bootLabel)bootLabel.textContent='v4.2 · 已加载';
+</script>
+</body>
+</html>
